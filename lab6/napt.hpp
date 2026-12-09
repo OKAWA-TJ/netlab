@@ -65,18 +65,18 @@ struct Config {
     std::uint16_t lastPort{20999};
 };
 
-// 文件与字符串都可作为配置来源。真实模式和 --demo 共享同一解析入口。
+// 从输入流读取两块网卡、接口地址、MAC、默认下一跳和端口池。
 Config loadConfig(std::istream& input);
 Frame arpFrame(const Interface& interface, bool reply, Ipv4 targetIp, const Mac& targetMac);
 
 class NaptRouter {
 public:
-    // 提交整帧给出接口，同步返回是否发送成功。演示模式用它记录输出帧。
+    // 把完整以太网帧提交给出接口的 pcap 句柄，同步返回是否注入成功。
     using Send = std::function<bool(Side, const Frame&)>;
 
     NaptRouter(Config config, Send send, std::ostream& log);
     // bytes 只在本次调用中借用。需要改写或排队时复制到 Frame。
-    // now 由外部传入，演示可直接推进时间。并发调用由外部互斥保护。
+    // now 来自收包线程的单调时钟。调用方用互斥锁保护映射表和邻居状态。
     void receive(Side ingress, const Byte* bytes, std::size_t size, Time now);
     void expire(Time now);
     void showMappings(Time now);
@@ -134,7 +134,5 @@ private:
     std::map<std::pair<Side, Ipv4>, Neighbor> neighbors_;
     std::vector<Pending> pending_;
 };
-
-int runDemo();
 
 }  // namespace lab

@@ -1,0 +1,7 @@
+# Local VMware lab.
+# Windows XP: VMnet1, 192.168.10.2/24, gateway 192.168.10.1.
+# Kali: VMnet8, add 198.51.100.2/24 to eth0 for the HTTP test.
+# Both .1 addresses below belong to the program and are answered via ARP.
+lan \Device\NPF_{81BA2B15-29AC-42F2-9680-EAF112D8C0E5} 192.168.10.1/24 00:50:56:C0:00:01
+wan \Device\NPF_{4B49468A-DD21-4011-AB69-A8D68146CE52} 198.51.100.1/24 00:50:56:C0:00:08
+ports 20000 20999

@@ -343,7 +343,7 @@ void NaptRouter::handleArp(Side ingress, const Byte* bytes, std::size_t size, Ti
         return;
     }
     if (!interface.isHost(sourceIp) || sourceIp == interface.address) return;
-    // 请求和应答都带有发送方地址，可刷新当前链路上的邻居记录。
+    // XP 查询 LAN 网关的 MAC 时，程序也能从请求学到 XP 的地址。WAN 的应答同样可用于学习。
     neighbors_[{ingress, sourceIp}] = {source, now + 5min};
     if (operation == 1) emit(ingress, arpFrame(interface, true, sourceIp, source));
 
@@ -436,11 +436,12 @@ void NaptRouter::translate(Side ingress, const Byte* bytes, std::size_t size, Ti
             nextHop = config_.gateway;
         }
         if (!nextHop) return drop("no WAN route");
+        // 例如 XP 访问 Kali 时，Kali 看到的客户端 IP 是 WAN 接口的 198.51.100.1。
         translatedIp = outside.address;
         translatedPort = getPort({protocol, sourceIp, sourcePort, destinationIp, destinationPort}, now);
         if (!translatedPort) return drop("NAPT port pool exhausted");
     } else {
-        // WAN 回包改目的端点。先检查它确实发往本 WAN IP，再按协议和目的端口查表。
+        // Kali 回包的目的端点是外网映射。按协议和目的端口查表，恢复 XP 的地址和端口。
         if (destinationIp != outside.address) return drop("WAN destination is not the NAPT address");
         auto entry = inbound_.find({protocol, destinationPort});
         if (entry == inbound_.end()) return drop("no inbound mapping");

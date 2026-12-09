@@ -170,11 +170,12 @@ void printHelp() {
 }
 
 int runLive(const PcapApi& api, const std::vector<Device>& devices, const Config& config) {
+    // LAN、WAN 是配置中指定的两个实际以太网接口。在 VMware 实验中分别接 XP 和 Kali。
     const auto lanDevice = resolve(devices, config.interfaces[lan].device);
     const auto wanDevice = resolve(devices, config.interfaces[wan].device);
     if (lanDevice == wanDevice) throw std::runtime_error("Use two different adapters");
     std::array<Capture, 2> captures{openCapture(api, lanDevice), openCapture(api, wanDevice)};
-    // 核心层只请求“从某个方向发出完整帧”。在线模式在这里调用 pcap_sendpacket。
+    // 链路层首部已由核心填写。这里把整帧注入对应网卡，包括转发帧和 ARP 请求或应答。
     NaptRouter router(config, [&](Side side, const Frame& frame) {
         auto handle = captures[side].get();
         if (api.send(handle, frame.data(), static_cast<int>(frame.size())) == 0) return true;
@@ -255,15 +256,14 @@ int main(int argc, char* argv[]) {
     try {
         std::cout << std::unitbuf;
         const auto option = argc == 2 ? std::string(argv[1]) : "";
-        // --demo 在加载抓包库之前进入共用核心，所以可以脱离网卡和 Npcap 调试。
-        if (option == "--demo") return lab::runDemo();
         if (option == "--help" || option.empty()) {
-            std::cout << "Usage: napt --demo | --list | CONFIG.txt\n";
+            std::cout << "Usage: napt --list | napt CONFIG.txt\n";
             return argc > 2 ? 1 : 0;
         }
         Config config;
-        // 枚举网卡只需要抓包库。在线转发还需要通过校验的配置文件。
+        // 枚举网卡只需要抓包库。开始转发前先读取并校验接口、路由和端口池配置。
         if (option != "--list") {
+            if (option.rfind("--", 0) == 0) throw std::runtime_error("Unknown option: " + option + " (try --help)");
             std::ifstream file(option);
             if (!file) throw std::runtime_error("Cannot open " + option);
             config = loadConfig(file);
