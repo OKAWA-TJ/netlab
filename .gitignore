@@ -1,0 +1,14 @@
+# 编译产物
+*.exe
+*.o
+*.obj
+*.out
+*.gch
+*.pdb
+
+# 输出 / 临时目录
+output/
+tmp/
+
+# 打包提交的压缩包（如需保留，可用 git add -f 强制加入）
+*.zip

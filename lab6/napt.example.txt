@@ -1,0 +1,7 @@
+# Syntax: lan ADAPTER IP/PREFIX MAC
+# Syntax: wan ADAPTER IP/PREFIX MAC [DEFAULT_GATEWAY]
+# ADAPTER: actual device name or a 1-based number from napt --list.
+# Replace device numbers and MAC addresses with your lab adapter values.
+lan 1 192.168.10.1/24 02:00:00:00:01:01
+wan 2 198.51.100.1/24 02:00:00:00:02:01
+ports 20000 20999
